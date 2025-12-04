@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { IGData, IGSection, LinkItem, Person, OfficeHour } from '../types';
 import { enhanceText, generateCareerPaths, findRelatedResources, SearchResult } from '../services/geminiService';
-import { Sparkles, Plus, Trash2, ArrowUp, ArrowDown, GripVertical, Save, Loader2, AlertTriangle, X, Search, Globe, Clock, Calendar as CalendarIcon } from 'lucide-react';
+import { Sparkles, Plus, Trash2, ArrowUp, ArrowDown, GripVertical, Save, Loader2, AlertTriangle, X, Search, Globe, Clock, Calendar as CalendarIcon, Users, Pencil, Linkedin } from 'lucide-react';
 
 interface EditorProps {
   section: IGSection;
@@ -42,6 +42,106 @@ const ConfirmationModal: React.FC<{
           >
             Yes, delete it
           </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Team Member Modal Component
+const TeamMemberModal: React.FC<{
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (member: Person) => void;
+  initialMember: Person | null;
+}> = ({ isOpen, onClose, onSave, initialMember }) => {
+  const defaultMember: Person = { id: '', name: '', role: 'Mentor', imageUrl: '', linkedInUrl: '' };
+  const [member, setMember] = useState<Person>(defaultMember);
+
+  useEffect(() => {
+    if (isOpen) {
+      setMember(initialMember ? { ...initialMember } : { ...defaultMember });
+    }
+  }, [initialMember, isOpen]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col">
+        <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-indigo-600 text-white">
+           <h3 className="font-bold flex items-center">
+             <Users className="w-4 h-4 mr-2" /> 
+             {initialMember ? 'Edit Team Member' : 'Add Team Member'}
+           </h3>
+           <button onClick={onClose}><X className="w-5 h-5 opacity-80 hover:opacity-100" /></button>
+        </div>
+        
+        <div className="p-6 space-y-4">
+            <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Name</label>
+                <input 
+                    value={member.name} 
+                    onChange={e => setMember({...member, name: e.target.value})}
+                    className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 font-semibold"
+                    placeholder="Jane Doe"
+                    autoFocus
+                />
+            </div>
+            
+            <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Role</label>
+                <select 
+                    value={member.role} 
+                    onChange={e => setMember({...member, role: e.target.value})}
+                    className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white"
+                >
+                    <option value="IG Lead">IG Lead 👑</option>
+                    <option value="Mentor">Mentor 🎓</option>
+                    <option value="Thinktank">Thinktank 🧠</option>
+                </select>
+            </div>
+
+            <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Photo URL</label>
+                <div className="flex gap-3">
+                    <input 
+                        value={member.imageUrl || ''} 
+                        onChange={e => setMember({...member, imageUrl: e.target.value})}
+                        className="flex-1 p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-xs font-mono"
+                        placeholder="https://..."
+                    />
+                    <div className="w-10 h-10 rounded-full bg-slate-100 flex-shrink-0 overflow-hidden border border-slate-200">
+                        {member.imageUrl ? <img src={member.imageUrl} className="w-full h-full object-cover" alt="Preview" /> : <div className="w-full h-full flex items-center justify-center text-slate-300"><Sparkles className="w-4 h-4" /></div>}
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">LinkedIn URL</label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <Linkedin className="w-3 h-3" />
+                  </div>
+                  <input 
+                      value={member.linkedInUrl || ''} 
+                      onChange={e => setMember({...member, linkedInUrl: e.target.value})}
+                      className="w-full pl-8 p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-xs font-mono"
+                      placeholder="https://linkedin.com/in/..."
+                  />
+                </div>
+            </div>
+        </div>
+
+        <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+            <button onClick={onClose} className="px-4 py-2 text-slate-600 hover:bg-slate-200 rounded-lg font-medium text-sm">Cancel</button>
+            <button 
+                onClick={() => onSave(member)} 
+                className="px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg font-bold text-sm shadow-sm disabled:opacity-50"
+                disabled={!member.name}
+            >
+                Save Member
+            </button>
         </div>
       </div>
     </div>
@@ -113,6 +213,14 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
+  // State for Team Modal
+  const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
+  const [editingTeamMember, setEditingTeamMember] = useState<{ index: number, member: Person } | null>(null);
+
+  // State for Drag and Drop
+  const [dragItem, setDragItem] = useState<{ field: keyof IGData; index: number } | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
   const handleTextChange = (field: keyof IGData, value: string) => {
     onChange({ ...data, [field]: value });
   };
@@ -161,15 +269,44 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
     setDeleteTarget(null);
   };
 
-  const moveItem = (field: keyof IGData, index: number, direction: 'up' | 'down') => {
-    const arr = [...(data[field] as any[])];
-    if (direction === 'up' && index > 0) {
-      [arr[index], arr[index - 1]] = [arr[index - 1], arr[index]];
-    } else if (direction === 'down' && index < arr.length - 1) {
-      [arr[index], arr[index + 1]] = [arr[index + 1], arr[index]];
-    }
-    onChange({ ...data, [field]: arr });
+  // Drag and Drop Handlers
+  const handleDragStart = (e: React.DragEvent, field: keyof IGData, index: number) => {
+    setDragItem({ field, index });
+    e.dataTransfer.effectAllowed = 'move';
   };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverIndex(index);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null);
+  }
+
+  const handleDrop = (e: React.DragEvent, field: keyof IGData, index: number) => {
+    e.preventDefault();
+    setDragOverIndex(null);
+    if (!dragItem || dragItem.field !== field) return;
+
+    if (dragItem.index === index) {
+        setDragItem(null);
+        return;
+    }
+
+    const arr = [...(data[field] as any[])];
+    const itemToMove = arr[dragItem.index];
+    
+    // Remove from old index
+    arr.splice(dragItem.index, 1);
+    // Insert at new index
+    arr.splice(index, 0, itemToMove);
+    
+    onChange({ ...data, [field]: arr });
+    setDragItem(null);
+  };
+
 
   const handleComplexItemChange = (field: keyof IGData, index: number, subField: string, value: string) => {
     const arr = [...(data[field] as any[])];
@@ -205,8 +342,9 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
   const openSearch = async () => {
     setIsSearchModalOpen(true);
     setIsSearching(true);
-    // Use the IG Name + "Best Resources" as a query default
-    const query = `${data.name} development best resources blogs tutorials`;
+    // Include the IG Description for better context
+    const descSnippet = data.description.substring(0, 150);
+    const query = `For ${data.name} Interest Group: ${descSnippet}. Find best learning resources, popular blogs, and tutorials for beginners.`;
     const results = await findRelatedResources(query);
     setSearchResults(results);
     setIsSearching(false);
@@ -221,6 +359,30 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
     };
     addItem('blogs', newItem);
     setIsSearchModalOpen(false);
+  };
+
+  // Team Modal Logic
+  const openAddTeamMember = () => {
+    setEditingTeamMember(null);
+    setIsTeamModalOpen(true);
+  };
+
+  const openEditTeamMember = (index: number) => {
+    setEditingTeamMember({ index, member: data.team[index] });
+    setIsTeamModalOpen(true);
+  };
+
+  const handleSaveTeamMember = (member: Person) => {
+    const newTeam = [...data.team];
+    if (editingTeamMember) {
+      // Update existing
+      newTeam[editingTeamMember.index] = member;
+    } else {
+      // Add new
+      newTeam.push({ ...member, id: Date.now().toString() });
+    }
+    onChange({ ...data, team: newTeam });
+    setIsTeamModalOpen(false);
   };
 
   const renderSectionContent = () => {
@@ -252,7 +414,7 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
                     className="flex items-center px-2 py-1 bg-indigo-50 rounded-lg text-xs font-bold text-indigo-600 hover:bg-indigo-100 disabled:opacity-50 transition-colors"
                   >
                     {isEnhancing === key ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Sparkles className="w-3 h-3 mr-1" />}
-                    Polsh It
+                    Polish It
                   </button>
                 </div>
                 <textarea 
@@ -379,14 +541,22 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
             <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
                <div>
                  <h3 className="font-bold text-slate-800">Knowledge Base</h3>
-                 <p className="text-xs text-slate-500">Curated list of must-reads.</p>
+                 <p className="text-xs text-slate-500">Curated list of must-reads. Drag to reorder.</p>
                </div>
                <div className="flex gap-2">
-                 <button onClick={openSearch} className="px-4 py-2 bg-white border border-indigo-200 text-indigo-600 rounded-lg text-sm font-bold hover:bg-indigo-50 hover:border-indigo-300 transition-all flex items-center shadow-sm">
+                 <button 
+                    onClick={openSearch} 
+                    title="Automatically find relevant articles using AI based on IG name and description"
+                    className="px-4 py-2 bg-white border border-indigo-200 text-indigo-600 rounded-lg text-sm font-bold hover:bg-indigo-50 hover:border-indigo-300 transition-all flex items-center shadow-sm"
+                  >
                     <Search className="w-4 h-4 mr-2" />
                     Magic Find
                   </button>
-                  <button onClick={() => addItem('blogs', { id: Date.now().toString(), title: '', url: '', description: '' })} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 transition-all flex items-center shadow-md">
+                  <button 
+                    onClick={() => addItem('blogs', { id: Date.now().toString(), title: '', url: '', description: '' })} 
+                    title="Add a new blog entry manually"
+                    className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 transition-all flex items-center shadow-md"
+                  >
                     <Plus className="w-4 h-4 mr-1" /> Add Link
                   </button>
                </div>
@@ -394,11 +564,29 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
             
             <div className="grid gap-4">
               {data.blogs.map((blog, idx) => (
-                <div key={blog.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all relative group">
-                  <div className="absolute right-3 top-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 backdrop-blur-sm p-1 rounded-lg">
-                     <button onClick={() => moveItem('blogs', idx, 'up')} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500"><ArrowUp className="w-4 h-4" /></button>
-                     <button onClick={() => moveItem('blogs', idx, 'down')} className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500"><ArrowDown className="w-4 h-4" /></button>
-                     <button onClick={() => requestDelete('blogs', idx, blog.title)} className="p-1.5 hover:bg-red-50 text-red-400 hover:text-red-500 rounded-lg"><Trash2 className="w-4 h-4" /></button>
+                <div 
+                  key={blog.id} 
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, 'blogs', idx)}
+                  onDragOver={(e) => handleDragOver(e, idx)}
+                  onDragLeave={handleDragLeave}
+                  onDrop={(e) => handleDrop(e, 'blogs', idx)}
+                  className={`bg-white p-5 rounded-2xl border shadow-sm hover:shadow-md transition-all relative group 
+                    ${dragItem?.field === 'blogs' && dragItem?.index === idx ? 'opacity-40 border-dashed border-indigo-400' : 'border-slate-200'}
+                    ${dragOverIndex === idx && dragItem?.field === 'blogs' ? 'border-indigo-500 ring-2 ring-indigo-100' : ''}
+                  `}
+                >
+                  <div className="absolute right-3 top-3 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity bg-white/80 backdrop-blur-sm p-1 rounded-lg z-10">
+                     <div className="cursor-move p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-600" title="Drag to reorder">
+                        <GripVertical className="w-4 h-4" />
+                     </div>
+                     <button 
+                      onClick={() => requestDelete('blogs', idx, blog.title)} 
+                      title="Delete this blog"
+                      className="p-1.5 hover:bg-red-50 text-red-400 hover:text-red-500 rounded-lg"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                   
                   <div className="space-y-3">
@@ -423,6 +611,7 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
                             <button 
                               onClick={() => handleEnhanceComplex('blogs', idx, 'description', `Summarize this resource for a student: ${blog.title}`)}
                               disabled={!!isEnhancing}
+                              title="Use AI to write a summary"
                               className="flex items-center text-[10px] font-bold text-indigo-500 hover:text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full disabled:opacity-50"
                             >
                               {isEnhancing === `blogs-${idx}` ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Sparkles className="w-3 h-3 mr-1" />}
@@ -440,7 +629,7 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
                   </div>
                 </div>
               ))}
-            </div>
+             </div>
           </div>
         );
 
@@ -448,15 +637,30 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
         return (
            <div className="space-y-4 animate-in slide-in-from-bottom-2 fade-in duration-300">
              <div className="flex justify-between items-center mb-2">
-                <p className="text-sm font-medium text-slate-500">Who are the rockstars in this field?</p>
-                <button onClick={() => addItem('peopleToFollow', { id: Date.now().toString(), name: '', role: '', linkedInUrl: '' })} className="text-white bg-slate-900 hover:bg-slate-800 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center transition-colors">
+                <p className="text-sm font-medium text-slate-500">Who are the rockstars in this field? Drag to reorder.</p>
+                <button 
+                  onClick={() => addItem('peopleToFollow', { id: Date.now().toString(), name: '', role: '', linkedInUrl: '' })} 
+                  title="Add a new person to follow"
+                  className="text-white bg-slate-900 hover:bg-slate-800 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center transition-colors"
+                >
                    <Plus className="w-4 h-4 mr-1"/> Add Person
                 </button>
              </div>
              <div className="grid gap-3">
               {data.peopleToFollow.map((person, idx) => (
-                  <div key={person.id} className="flex items-center gap-3 p-4 bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-all">
-                    <div className="cursor-move text-slate-300 hover:text-slate-500"><GripVertical className="w-5 h-5" /></div>
+                  <div 
+                    key={person.id} 
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, 'peopleToFollow', idx)}
+                    onDragOver={(e) => handleDragOver(e, idx)}
+                    onDragLeave={handleDragLeave}
+                    onDrop={(e) => handleDrop(e, 'peopleToFollow', idx)}
+                    className={`flex items-center gap-3 p-4 bg-white border rounded-2xl shadow-sm hover:shadow-md transition-all 
+                        ${dragItem?.field === 'peopleToFollow' && dragItem?.index === idx ? 'opacity-40 border-dashed border-indigo-400' : 'border-slate-200'}
+                        ${dragOverIndex === idx && dragItem?.field === 'peopleToFollow' ? 'border-indigo-500 ring-2 ring-indigo-100' : ''}
+                    `}
+                  >
+                    <div className="cursor-move text-slate-300 hover:text-slate-500" title="Drag to reorder"><GripVertical className="w-5 h-5" /></div>
                     <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div className="space-y-1">
                           <label className="text-[10px] text-slate-400 font-bold uppercase">Name</label>
@@ -472,9 +676,13 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
                         </div>
                     </div>
                     <div className="flex flex-col gap-1 border-l border-slate-100 pl-3">
-                        <button onClick={() => moveItem('peopleToFollow', idx, 'up')} className="text-slate-300 hover:text-indigo-600 p-1"><ArrowUp className="w-3 h-3" /></button>
-                        <button onClick={() => moveItem('peopleToFollow', idx, 'down')} className="text-slate-300 hover:text-indigo-600 p-1"><ArrowDown className="w-3 h-3" /></button>
-                        <button onClick={() => requestDelete('peopleToFollow', idx, person.name)} className="text-red-300 hover:text-red-600 p-1"><Trash2 className="w-3 h-3" /></button>
+                        <button 
+                          onClick={() => requestDelete('peopleToFollow', idx, person.name)} 
+                          title="Delete this person"
+                          className="text-red-300 hover:text-red-600 p-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
                     </div>
                   </div>
               ))}
@@ -486,125 +694,176 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
         return (
            <div className="space-y-4 animate-in slide-in-from-bottom-2 fade-in duration-300">
               <div className="flex justify-end">
-                <button onClick={() => addItem('team', { id: Date.now().toString(), name: '', role: 'Mentor', imageUrl: '' })} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 shadow-md transition-all flex items-center">
+                <button 
+                  onClick={openAddTeamMember} 
+                  className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 shadow-md transition-all flex items-center"
+                >
                    <Plus className="w-4 h-4 mr-1"/> Add Team Member
                 </button>
              </div>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {data.team.map((member, idx) => (
-                  <div key={member.id} className="p-5 border border-slate-200 rounded-2xl bg-white shadow-sm hover:shadow-md transition-all relative">
-                    <button onClick={() => requestDelete('team', idx, member.name)} className="absolute top-3 right-3 text-slate-300 hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button>
-                    <div className="flex gap-4 items-start mb-4">
-                        <div className="w-12 h-12 rounded-full bg-slate-100 border-2 border-white shadow-sm overflow-hidden flex-shrink-0">
+                  <div key={member.id} className="p-5 border border-slate-200 rounded-2xl bg-white shadow-sm hover:shadow-md transition-all relative group">
+                    <div className="absolute top-3 right-3 flex gap-2">
+                      <button 
+                        onClick={() => openEditTeamMember(idx)}
+                        className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                        title="Edit member"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button 
+                        onClick={() => requestDelete('team', idx, member.name)} 
+                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Remove member"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    
+                    <div className="flex gap-4 items-center">
+                        <div className="w-14 h-14 rounded-full bg-slate-100 border-2 border-slate-100 shadow-inner overflow-hidden flex-shrink-0">
                            {member.imageUrl ? (
                              <img src={member.imageUrl} alt="" className="w-full h-full object-cover" />
                            ) : (
-                             <div className="w-full h-full flex items-center justify-center text-slate-300"><Sparkles className="w-5 h-5" /></div>
+                             <div className="w-full h-full flex items-center justify-center text-slate-300"><Users className="w-6 h-6" /></div>
                            )}
                         </div>
-                        <div className="flex-1">
-                          <label className="text-[10px] text-slate-400 font-bold uppercase block">Name</label>
-                          <input value={member.name} onChange={(e) => handleComplexItemChange('team', idx, 'name', e.target.value)} className="w-full font-bold text-slate-800 border-none p-0 focus:ring-0 placeholder-slate-300" placeholder="Member Name" />
+                        <div className="flex-1 pr-12">
+                          <h4 className="font-bold text-slate-800 text-lg leading-tight">{member.name || 'Unnamed Member'}</h4>
+                          <span className="inline-block px-2 py-0.5 mt-1 bg-indigo-50 text-indigo-600 text-xs font-bold rounded-md uppercase tracking-wider">
+                            {member.role}
+                          </span>
                         </div>
                     </div>
                     
-                    <div className="space-y-3">
-                        <div>
-                          <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Role</label>
-                          <div className="relative">
-                            <select value={member.role} onChange={(e) => handleComplexItemChange('team', idx, 'role', e.target.value)} className="w-full text-sm border-slate-200 rounded-lg bg-slate-50 py-2 pl-3 pr-8 focus:border-indigo-500 focus:ring-indigo-500 font-medium">
-                              <option value="IG Lead">IG Lead 👑</option>
-                              <option value="Mentor">Mentor 🎓</option>
-                              <option value="Thinktank">Thinktank 🧠</option>
-                            </select>
-                          </div>
-                        </div>
-                        <div>
-                          <label className="text-[10px] text-slate-400 font-bold uppercase block mb-1">Photo URL</label>
-                          <input value={member.imageUrl} onChange={(e) => handleComplexItemChange('team', idx, 'imageUrl', e.target.value)} className="w-full text-xs border border-slate-200 p-2 rounded-lg focus:border-indigo-500 focus:outline-none" placeholder="https://..." />
-                        </div>
-                    </div>
+                    {member.linkedInUrl && (
+                      <div className="mt-3 pt-3 border-t border-slate-50 flex items-center text-xs text-slate-400">
+                        <Linkedin className="w-3 h-3 mr-1" /> 
+                        <span className="truncate">{member.linkedInUrl}</span>
+                      </div>
+                    )}
                   </div>
               ))}
              </div>
            </div>
         );
 
-        case IGSection.OFFICE_HOURS:
+      case IGSection.OFFICE_HOURS:
           return (
              <div className="space-y-6 animate-in slide-in-from-bottom-2 fade-in duration-300">
-                <div className="bg-orange-50 border border-orange-100 p-5 rounded-2xl flex justify-between items-center">
-                  <div>
-                    <h3 className="font-bold text-orange-900">Weekly Schedule</h3>
-                    <p className="text-xs text-orange-700 opacity-80">When can learners connect with you?</p>
+                {/* Header with pizzazz */}
+                <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-100 p-6 rounded-3xl flex flex-col sm:flex-row justify-between items-center gap-4 relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-orange-200/20 rounded-full blur-2xl pointer-events-none"></div>
+                  
+                  <div className="relative z-10">
+                    <h3 className="text-xl font-black text-orange-900 flex items-center">
+                       <Clock className="w-6 h-6 mr-2 text-orange-500" />
+                       Weekly Hangouts
+                    </h3>
+                    <p className="text-sm text-orange-700 font-medium mt-1">Set the time for magic to happen! ⚡️</p>
                   </div>
-                  <button onClick={() => addItem('officeHours', { id: Date.now().toString(), day: 'Monday', time: '18:00 - 19:00 IST', mentorName: '' })} className="bg-white text-orange-600 hover:bg-orange-100 border border-orange-200 px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition-all flex items-center">
-                     <Plus className="w-4 h-4 mr-1"/> Add Slot
+                  
+                  <button 
+                    onClick={() => addItem('officeHours', { id: Date.now().toString(), day: 'Wednesday', time: '18:00 - 19:00 IST', mentorName: '' })} 
+                    className="relative z-10 bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-2xl text-sm font-bold shadow-lg shadow-orange-500/30 transition-all hover:scale-105 active:scale-95 flex items-center"
+                  >
+                     <Plus className="w-5 h-5 mr-2"/> Add New Slot
                   </button>
                </div>
                
-               <div className="grid gap-4">
+               <div className="grid gap-6">
                 {data.officeHours.map((oh, idx) => {
                     const { start, end } = getTimeParts(oh.time);
+                    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+                    
                     return (
-                      <div key={oh.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all">
-                        <div className="flex justify-between items-start mb-4">
-                           <div className="flex items-center gap-2">
-                             <div className="p-2 bg-orange-100 text-orange-600 rounded-lg"><CalendarIcon className="w-4 h-4" /></div>
-                             <span className="font-bold text-slate-700">Slot #{idx + 1}</span>
-                           </div>
-                           <button onClick={() => requestDelete('officeHours', idx, `Office Hour on ${oh.day}`)} className="text-slate-300 hover:text-red-500 transition-colors p-1"><Trash2 className="w-4 h-4" /></button>
+                      <div key={oh.id} className="bg-white p-6 rounded-3xl border-2 border-slate-100 shadow-sm hover:border-orange-200 hover:shadow-xl transition-all group relative overflow-hidden">
+                        {/* Decorative background number */}
+                        <div className="absolute -right-4 -top-6 text-9xl font-black text-slate-50 opacity-50 select-none group-hover:text-orange-50 transition-colors">
+                           {idx + 1}
                         </div>
-                        
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                           {/* Day Selector */}
-                           <div className="md:col-span-4">
-                              <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">Day of Week</label>
-                              <select 
-                                value={oh.day} 
-                                onChange={(e) => handleComplexItemChange('officeHours', idx, 'day', e.target.value)} 
-                                className="w-full font-semibold text-slate-800 border-slate-200 rounded-xl bg-slate-50 focus:ring-orange-500 focus:border-orange-500 py-2.5"
-                              >
-                                {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(d => <option key={d} value={d}>{d}</option>)}
-                              </select>
-                           </div>
 
-                           {/* Mentor Name */}
-                           <div className="md:col-span-8">
-                              <label className="text-[10px] uppercase font-bold text-slate-400 mb-1 block">Host / Mentor</label>
-                              <input 
-                                value={oh.mentorName} 
-                                onChange={(e) => handleComplexItemChange('officeHours', idx, 'mentorName', e.target.value)} 
-                                className="w-full font-semibold text-slate-800 border-slate-200 rounded-xl focus:ring-orange-500 focus:border-orange-500 py-2.5 placeholder-slate-300" 
-                                placeholder="Who is hosting?" 
-                              />
-                           </div>
-                           
-                           {/* Time Range UI */}
-                           <div className="md:col-span-12 bg-slate-50 p-3 rounded-xl border border-slate-100">
-                             <label className="text-[10px] uppercase font-bold text-slate-400 mb-2 block flex items-center"><Clock className="w-3 h-3 mr-1" /> Time Range (IST)</label>
-                             <div className="flex items-center gap-3">
-                                <div className="flex-1 relative">
-                                   <input 
-                                     type="time" 
-                                     value={start} 
-                                     onChange={(e) => handleTimeChange(idx, e.target.value, end)}
-                                     className="w-full border-slate-200 rounded-lg text-sm font-medium focus:border-orange-500 focus:ring-0"
-                                   />
-                                   <span className="absolute right-8 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">Start</span>
-                                </div>
-                                <div className="text-slate-300 font-bold">-</div>
-                                <div className="flex-1 relative">
-                                   <input 
-                                     type="time" 
-                                     value={end} 
-                                     onChange={(e) => handleTimeChange(idx, start, e.target.value)}
-                                     className="w-full border-slate-200 rounded-lg text-sm font-medium focus:border-orange-500 focus:ring-0"
-                                   />
-                                   <span className="absolute right-8 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">End</span>
-                                </div>
-                             </div>
-                           </div>
+                        <div className="relative z-10">
+                            <div className="flex justify-between items-center mb-6">
+                               <div className="inline-flex items-center px-3 py-1 rounded-lg bg-slate-100 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                                 Session {idx + 1}
+                               </div>
+                               <button 
+                                 onClick={() => requestDelete('officeHours', idx, `Office Hour on ${oh.day}`)} 
+                                 className="w-8 h-8 flex items-center justify-center rounded-full bg-red-50 text-red-400 hover:bg-red-500 hover:text-white transition-all shadow-sm"
+                                 title="Remove Slot"
+                               >
+                                 <Trash2 className="w-4 h-4" />
+                               </button>
+                            </div>
+                            
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                               {/* Day Selector - Visual */}
+                               <div>
+                                  <label className="text-xs uppercase font-bold text-slate-400 mb-2 block flex items-center">
+                                    <CalendarIcon className="w-3 h-3 mr-1.5" /> Day of Week
+                                  </label>
+                                  <div className="flex flex-wrap gap-2">
+                                     {days.map((day) => (
+                                       <button
+                                          key={day}
+                                          onClick={() => handleComplexItemChange('officeHours', idx, 'day', day)}
+                                          className={`
+                                            px-3 py-2 rounded-xl text-xs font-bold transition-all border
+                                            ${oh.day === day 
+                                              ? 'bg-orange-500 text-white border-orange-500 shadow-md shadow-orange-200 transform scale-105' 
+                                              : 'bg-white text-slate-500 border-slate-200 hover:border-orange-300 hover:text-orange-500'}
+                                          `}
+                                          title={`Select ${day}`}
+                                       >
+                                          {day.substring(0, 3)}
+                                       </button>
+                                     ))}
+                                  </div>
+                               </div>
+
+                               {/* Mentor Name */}
+                               <div>
+                                  <label className="text-xs uppercase font-bold text-slate-400 mb-2 block flex items-center">
+                                    <Users className="w-3 h-3 mr-1.5" /> Hosted By
+                                  </label>
+                                  <input 
+                                    value={oh.mentorName} 
+                                    onChange={(e) => handleComplexItemChange('officeHours', idx, 'mentorName', e.target.value)} 
+                                    className="w-full font-bold text-slate-700 border-2 border-slate-200 rounded-xl focus:ring-4 focus:ring-orange-100 focus:border-orange-500 py-3 px-4 placeholder-slate-300 transition-all" 
+                                    placeholder="e.g. Iron Man" 
+                                  />
+                               </div>
+                               
+                               {/* Time Range UI - Enhanced */}
+                               <div className="md:col-span-2 bg-slate-50/80 p-5 rounded-2xl border border-slate-200 group-hover:bg-orange-50/50 group-hover:border-orange-100 transition-colors">
+                                 <label className="text-xs uppercase font-bold text-slate-400 mb-3 block flex items-center">
+                                    <Clock className="w-3 h-3 mr-1.5" /> Time Window (IST)
+                                 </label>
+                                 <div className="flex items-center gap-4">
+                                    <div className="flex-1">
+                                       <input 
+                                         type="time" 
+                                         value={start} 
+                                         onChange={(e) => handleTimeChange(idx, e.target.value, end)}
+                                         className="w-full bg-white border-2 border-slate-200 rounded-xl text-lg font-bold text-slate-700 focus:border-orange-500 focus:ring-4 focus:ring-orange-100 py-2 px-3 text-center transition-all"
+                                       />
+                                       <div className="text-center text-[10px] font-bold text-slate-400 mt-1 uppercase">Start Time</div>
+                                    </div>
+                                    <div className="text-slate-300 font-black text-xl">→</div>
+                                    <div className="flex-1">
+                                       <input 
+                                         type="time" 
+                                         value={end} 
+                                         onChange={(e) => handleTimeChange(idx, start, e.target.value)}
+                                         className="w-full bg-white border-2 border-slate-200 rounded-xl text-lg font-bold text-slate-700 focus:border-orange-500 focus:ring-4 focus:ring-orange-100 py-2 px-3 text-center transition-all"
+                                       />
+                                       <div className="text-center text-[10px] font-bold text-slate-400 mt-1 uppercase">End Time</div>
+                                    </div>
+                                 </div>
+                               </div>
+                            </div>
                         </div>
                       </div>
                     );
@@ -633,6 +892,13 @@ const Editor: React.FC<EditorProps> = ({ section, data, onChange, onSave }) => {
         results={searchResults}
         onAdd={addSearchResult}
         isSearching={isSearching}
+      />
+
+      <TeamMemberModal 
+        isOpen={isTeamModalOpen}
+        onClose={() => setIsTeamModalOpen(false)}
+        onSave={handleSaveTeamMember}
+        initialMember={editingTeamMember ? editingTeamMember.member : null}
       />
 
       <div className="flex flex-col h-full bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">

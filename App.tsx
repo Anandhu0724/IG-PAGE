@@ -17,7 +17,8 @@ import {
   Clock, 
   Layout,
   LogOut,
-  Sparkles
+  Sparkles,
+  ArrowLeft
 } from 'lucide-react';
 
 const App: React.FC = () => {
@@ -193,9 +194,21 @@ const App: React.FC = () => {
         `}>
            <div className="max-w-4xl mx-auto h-full flex flex-col">
               <div className="mb-4 flex justify-between items-center">
-                 <div className="flex items-center space-x-2">
-                    <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                    <h2 className="text-xs font-bold text-slate-500 uppercase tracking-widest">Live Preview</h2>
+                 <div className="flex items-center gap-3">
+                    {/* Back button added here for Mobile View */}
+                    {showPreviewMobile && (
+                        <button 
+                            onClick={() => setShowPreviewMobile(false)}
+                            className="lg:hidden flex items-center bg-white border border-slate-200 text-slate-700 hover:text-indigo-600 hover:border-indigo-200 px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition-all"
+                        >
+                            <ArrowLeft className="w-3 h-3 mr-1" />
+                            Back
+                        </button>
+                    )}
+                    <div className="flex items-center space-x-2">
+                        <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                        <h2 className="text-xs font-bold text-slate-500 uppercase tracking-widest">Live Preview</h2>
+                    </div>
                  </div>
                  {lastSaved && <span className="text-xs text-indigo-600 font-bold bg-indigo-50 px-2 py-1 rounded-md border border-indigo-100">Saved: {lastSaved.toLocaleTimeString()}</span>}
               </div>

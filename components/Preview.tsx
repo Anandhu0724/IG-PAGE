@@ -116,19 +116,41 @@ const Preview: React.FC<PreviewProps> = ({ data }) => {
           {/* Right Column (Sidebar info) */}
           <div className="space-y-8">
             
-            {/* Office Hours */}
-            <section className="bg-orange-50 rounded-xl p-5 border border-orange-100">
-              <h3 className="text-lg font-bold text-orange-900 mb-4 flex items-center">
-                <Calendar className="w-5 h-5 mr-2" /> Office Hours
+            {/* Office Hours - Entertaining Update */}
+            <section className="bg-gradient-to-br from-orange-100 to-amber-100 rounded-2xl p-6 border-2 border-orange-200 shadow-sm relative overflow-hidden group">
+              <div className="absolute -right-6 -top-6 w-24 h-24 bg-orange-300 rounded-full opacity-20 group-hover:scale-150 transition-transform duration-500"></div>
+              
+              <h3 className="text-xl font-black text-orange-900 mb-6 flex items-center relative z-10">
+                <div className="bg-white p-2 rounded-lg shadow-sm mr-3 transform -rotate-6">
+                  <Calendar className="w-6 h-6 text-orange-500" />
+                </div>
+                Office Hours
               </h3>
-              <div className="space-y-4">
-                {data.officeHours.map((oh) => (
-                  <div key={oh.id} className="bg-white p-3 rounded-lg border border-orange-200 shadow-sm">
-                    <div className="text-sm font-semibold text-slate-800">{oh.day}</div>
-                    <div className="text-xs text-slate-500">{oh.time}</div>
-                    <div className="text-xs text-orange-600 mt-1">with {oh.mentorName}</div>
-                  </div>
-                ))}
+              
+              <div className="space-y-4 relative z-10">
+                {data.officeHours.length === 0 ? (
+                  <div className="text-center py-4 text-orange-400 italic font-medium">No office hours scheduled yet!</div>
+                ) : (
+                  data.officeHours.map((oh) => (
+                    <div key={oh.id} className="bg-white p-4 rounded-xl border-b-4 border-orange-200 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all">
+                      <div className="flex justify-between items-start">
+                         <div>
+                            <div className="uppercase tracking-black font-extrabold text-xs text-orange-400 mb-1">{oh.day}</div>
+                            <div className="font-bold text-slate-800 text-lg">{oh.time}</div>
+                         </div>
+                         <div className="bg-orange-50 px-3 py-1 rounded-full text-xs font-bold text-orange-600 border border-orange-100">
+                            Connect
+                         </div>
+                      </div>
+                      <div className="mt-3 flex items-center pt-3 border-t border-slate-100">
+                         <div className="w-6 h-6 rounded-full bg-gradient-to-r from-orange-400 to-red-400 flex items-center justify-center text-white text-[10px] font-bold mr-2">
+                            {oh.mentorName.charAt(0) || '?'}
+                         </div>
+                         <span className="text-sm text-slate-600 font-medium">{oh.mentorName || 'TBD'}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </section>
 
